@@ -27,6 +27,7 @@ public class WebMvcConfig implements WebMvcConfigurer{
              ,"/javascript/**"
              ,"/images/**"
              , "/error"
+             , "/sendMail"
         );
 
     }
