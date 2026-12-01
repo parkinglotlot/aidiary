@@ -29,6 +29,8 @@ public class WebMvcConfig implements WebMvcConfigurer{
              , "/error"
              , "/sendMail"
              , "/verifyEmail"
+             , "/user/demoUserLogin"
+             , "/user/demoAdminLogin"
         );
 
     }

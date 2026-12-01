@@ -121,8 +121,53 @@ public class UserController {
 
     // (관리자)사용자 목록 가져오기
 
-
   }
+
+
+      // 데모 유저(사용자) 로그인
+    @PostMapping (value =  "/demoUserLogin")
+    public ResponseEntity<CustomResponseEntity> demoUserLogin(HttpServletRequest request){
+      MemberShipDTO member = new MemberShipDTO().builder()
+          .loginId("demoUser111")
+          .role("USER")
+          .fullName("데모 유저")
+          .defaultUrl("/diary/goHome")
+          .build();
+
+         
+          try{
+            userService.loginSession(request,member);
+          }catch(Exception e){
+             HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+             CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(),status.value(),null,status);
+            return ResponseEntity.status(status).body(customResponseEntity);
+          }
+      
+      return ResponseEntity.ok(new CustomResponseEntity("데모 유저 로그인 성공", 200, member, HttpStatus.OK));
+    }
+
+        // 데모 관리자 로그인
+    @PostMapping (value =  "/demoAdminLogin")
+    public ResponseEntity<CustomResponseEntity> demoAdminLogin(HttpServletRequest request){
+      MemberShipDTO member = new MemberShipDTO().builder()
+          .loginId("demoAdmin111")
+          .role("ADMIN")
+          .defaultUrl("/userAuth/userAuthAdmin")
+          .fullName("데모 관리자")
+          .build();
+
+       
+
+          try{
+            userService.loginSession(request,member); 
+          }catch(Exception e){
+             HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+             CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(),status.value(),null,status);
+            return ResponseEntity.status(status).body(customResponseEntity);
+          }
+      
+      return ResponseEntity.ok(new CustomResponseEntity("데모 관리자 로그인 성공", 200, member, HttpStatus.OK));
+    }
 
 
 
