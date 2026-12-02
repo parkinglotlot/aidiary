@@ -31,6 +31,32 @@ function login(loginId, password) {
   return null;
 }
 
+// 로그인 아이디 쿠키 세팅
+function setCookie(cookieName, value, days) {
+  let today = new Date();
+  today.setDate(today.getDate() + days * 24 * 60 * 60 * 1000); //만료값 지정
+  document.cookie = `${cookieName}=${value}; expires=${today.toUTCString()}`;
+}
+
+// 로그인 아이디 쿠키 제거
+function deleteCookie(cookieName) {
+  let expireDate = new Date();
+  expireDate.setDate(expireDate.getDate() - 1); //// 어제 날짜를 쿠키 소멸 날짜로 지정
+  document.cookie = `${cookieName}=; expires=${expireDate.toUTCString()}`;
+}
+
+//로그인 아이디 쿠키 가져오기
+function getCookie(cookieName) {
+  let value = document.cookie.split(";");
+  for (let i = 0; i < value.length; i++) {
+    let cookie = value[i].trim();
+    if (cookie.split("=")[0] === cookieName) {
+      return cookie.split("=")[1];
+    }
+  }
+  return null;
+}
+
 function demoUserLogin() {
   window
     .fetch("/user/demoUserLogin", {
@@ -44,30 +70,29 @@ function demoUserLogin() {
     })
     .then(function (result) {
       console.log("result", result);
-      if(result.code === 200) {
+      if (result.code === 200) {
         swal.fire({
-        title: "데모 유저 로그인 완료",
-        text: "다이어리 페이지로 이동합니다.",
-        icon: "success",
-      });
-      setTimeout(function () {
-        window.location.href = "/goHome";
-      }, 1500);
-      }else{
+          title: "데모 유저 로그인 완료",
+          text: "다이어리 페이지로 이동합니다.",
+          icon: "success",
+        });
+        setTimeout(function () {
+          window.location.href = "/goHome";
+        }, 1500);
+      } else {
         swal.fire({
           title: "데모 유저 로그인 실패",
           text: "다시 시도해주세요.",
           icon: "error",
         });
       }
-      
     })
     .catch(function (error) {
-       swal.fire({
-          title: "데모 유저 로그인 실패",
-          text: "다시 시도해주세요.",
-          icon: "error",
-        });
+      swal.fire({
+        title: "데모 유저 로그인 실패",
+        text: "다시 시도해주세요.",
+        icon: "error",
+      });
     });
 }
 
@@ -84,16 +109,16 @@ function demoAdminLogin() {
     })
     .then(function (result) {
       console.log("result", result);
-        if(result.code === 200) {
+      if (result.code === 200) {
         swal.fire({
-        title: "데모 관리자 로그인 완료",
-        text: "사용자 관리 페이지로 이동합니다.",
-        icon: "success",
-      });
-      setTimeout(function () {
-        window.location.href = "/goHome";
-      }, 1500);
-      }else{
+          title: "데모 관리자 로그인 완료",
+          text: "사용자 관리 페이지로 이동합니다.",
+          icon: "success",
+        });
+        setTimeout(function () {
+          window.location.href = "/goHome";
+        }, 1500);
+      } else {
         swal.fire({
           title: "데모 관리자 로그인 실패",
           text: "다시 시도해주세요.",
@@ -103,10 +128,10 @@ function demoAdminLogin() {
     })
     .catch(function (error) {
       cwal.fire({
-          title: "데모 관리자 로그인 실패",
-          text: "다시 시도해주세요.",
-          icon: "error",
-        });
+        title: "데모 관리자 로그인 실패",
+        text: "다시 시도해주세요.",
+        icon: "error",
+      });
     });
 }
 
@@ -116,6 +141,15 @@ document.addEventListener("DOMContentLoaded", function () {
   let password = document.getElementById("password");
   let userBtn = document.getElementById("userBtn");
   let adminBtn = document.getElementById("adminBtn");
+  let rememberIdCheckbox = document.getElementById("rememberId");
+
+  //로그인 아이디 쿠키 가져오기
+  loginId.value = getCookie("loginId");
+
+  // 로그인 아이디 쿠키가 존재하면 체크박스 체크
+  getCookie("loginId") != null
+    ? (rememberIdCheckbox.checked = true)
+    : (rememberIdCheckbox.checked = false);
 
   loginBtn.addEventListener("click", function () {
     login(loginId.value, password.value);
@@ -129,5 +163,15 @@ document.addEventListener("DOMContentLoaded", function () {
   adminBtn.addEventListener("click", function (e) {
     e.preventDefault();
     demoAdminLogin();
+  });
+
+  // 로그인 아이디 쿠키 세팅 / 해제
+  rememberIdCheckbox.addEventListener("change", function (e) {
+    e.preventDefault();
+    if (rememberIdCheckbox.checked) {
+      setCookie("loginId", loginId.value, 7);
+    } else {
+      deleteCookie("loginId");
+    }
   });
 });
