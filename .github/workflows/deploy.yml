@@ -1,0 +1,118 @@
+name: AI Diary CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aidiary-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Java Build Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compile Spring Boot
+        shell: bash
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew compileJava --no-daemon
+          elif [ -f diary/gradlew ]; then
+            cd diary
+            chmod +x ./gradlew
+            ./gradlew compileJava --no-daemon
+          else
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+
+  deploy:
+    name: Deploy to Lightsail
+    needs: ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          SSH_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          printf '%s\n' "$SSH_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy Spring Boot
+        env:
+          SERVER_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          SERVER_USER: ${{ secrets.LIGHTSAIL_USER }}
+        run: |
+          ssh -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes \
+              "$SERVER_USER@$SERVER_HOST" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+
+          cd /home/ubuntu/projects/aidiary/diary
+
+          echo "== Pull latest code =="
+          git pull --ff-only origin main
+
+          echo "== Validate Compose configuration =="
+          docker compose config -q
+
+          echo "== Build new application =="
+          docker compose build app
+
+          echo "== Recreate app only =="
+          docker compose up -d \
+            --no-deps \
+            --no-build \
+            --force-recreate app
+
+          echo "== Check HTTP response =="
+          READY=0
+          for i in $(seq 1 20); do
+            STATUS=$(curl -sS -o /dev/null \
+              -w '%{http_code}' \
+              http://127.0.0.1:8080/ || true)
+
+            if [[ "$STATUS" =~ ^[234][0-9][0-9]$ ]]; then
+              READY=1
+              break
+            fi
+
+            sleep 3
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "App readiness check failed"
+            docker compose logs --tail=80 app
+            exit 1
+          fi
+
+          echo "== Container status =="
+          docker compose ps
+
+          echo "Deployment successful!"
+          REMOTE
