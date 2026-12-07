@@ -30,4 +30,5 @@ public class MemberShipDTO {
 
   private String defaultUrl;
 
+
 }

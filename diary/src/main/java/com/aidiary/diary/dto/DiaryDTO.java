@@ -1,6 +1,9 @@
 package com.aidiary.diary.dto;
 
 import java.util.List;
+
+import org.hibernate.validator.constraints.Length;
+
 import java.time.LocalDateTime;
 
 import com.aidiary.ai.enumeration.Feeling;
@@ -25,10 +28,8 @@ public class DiaryDTO {
   private String title;
 
 
+  @Length (max = 7000, message = "7000자 이하로 입력해주세요.")
   private String content;
-
-
-
 
   @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
   private LocalDateTime date;

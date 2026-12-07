@@ -49,6 +49,10 @@ dependencies {
 	// Spring Boot 기본 의존성 (JPA 등)
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
+	//sso 로그인
+	// implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+
+
 
 
 	// 기타 필요한 의존성 (테스트 등)

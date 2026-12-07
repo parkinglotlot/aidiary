@@ -136,6 +136,15 @@ function createModeFUnction() {
 
 //CREATE일때 가져올 데이터
 function createFunction() {
+  if (diaryContent.innerText.length > 7000) {
+    swal.fire({
+      title: "내용 초과",
+      text: "내용은 7000자 이하로 입력해주세요.",
+      type: "warning",
+      icon: "warning",
+    });
+    return;
+  }
   window
     .fetch(`/diary/create`, {
       method: "POST",
@@ -229,6 +238,15 @@ function deleteFunction(id) {
 }
 
 function saveFunction(id) {
+  if (diaryContent.innerText.length > 7000) {
+    swal.fire({
+      title: "내용 초과",
+      text: "내용은 7000자 이하로 입력해주세요.",
+      type: "warning",
+      icon: "warning",
+    });
+    return;
+  }
   window
     .fetch(`/diary/modify/${id}`, {
       method: "PUT",

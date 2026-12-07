@@ -256,16 +256,10 @@ document.addEventListener("DOMContentLoaded", function () {
   diaryList.addEventListener("click", function (e) {
     // console.log("e.target.closest(\"tr\")",e.target.closest("tr").id);
     let id = e.target.closest("tr").id;
-    if (id != null) {
-      //해당 row의 id 존재
-      location.href = `/diary/detail/read/${id}`;
-    } else {
-      Swal.fire({
-        title: "에러 발생",
-        text: "데이터를 불러올 수 없습니다.",
-        type: "error",
-      });
+    if (id == null || id === undefined || id.trim() === "") {
+      return;
     }
+    location.href = `/diary/detail/read/${id}`;
   });
 
   //  글쓰기 버튼 클릭
