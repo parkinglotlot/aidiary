@@ -57,3 +57,12 @@ spring.mail.properties.mail.smtp.auth=true
 ai.openai.api-key=
 ai.openai.model=gpt-4o-mini
 ai.openai.base-url=https://api.openai.com/v1
+
+# kakao OAuth
+kakao.client-id=
+kakao.client-secret=
+kakao.redirect-uri=
+
+kakao.authorize-url=
+kakao.token-url=
+kakao.user-info-url=

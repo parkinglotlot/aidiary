@@ -31,6 +31,12 @@ public class WebMvcConfig implements WebMvcConfigurer{
              , "/verifyEmail"
              , "/user/demoUserLogin"
              , "/user/demoAdminLogin"
+             , "/favicon.ico"
+             , "/js/**"
+             , "/user/kakao/**"
+             , "/user/kakao/callback"
+             , "/user/naver/**"
+             , "/user/google/**"
         );
 
     }

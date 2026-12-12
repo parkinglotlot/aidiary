@@ -31,6 +31,9 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
 
+    env_file:
+      - .env
+
     environment:
       SPRING_PROFILES_ACTIVE: prod
 
@@ -38,14 +41,6 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
-
-      # Gmail SMTP
-      MAIL_USERNAME: ${MAIL_USERNAME}
-      MAIL_PASSWORD: ${MAIL_PASSWORD}
-
-      # OpenAI
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL}
 
     depends_on:
       mysql:

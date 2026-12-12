@@ -2,42 +2,54 @@ package com.aidiary.user.controller;
 
 import com.aidiary.user.dto.CustomException;
 import com.aidiary.user.dto.CustomResponseEntity;
+import com.aidiary.user.dto.KakaoUserDTO;
 import com.aidiary.user.dto.MemberShipDTO;
-
+import com.aidiary.user.service.KakaoLoginService;
 import com.aidiary.user.service.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.Map;
-
+import java.util.UUID;
 
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.util.UriComponentsBuilder;
 
 
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Controller
 @RequestMapping("/user")
 public class UserController {
 
   private final UserService userService;
   private final Logger log = LoggerFactory.getLogger(UserController.class);
+  private final KakaoLoginService kakaoLoginService;
 
+  @Value("${kakao.client-id}")
+  private String clientId;
 
-  //메일 보내기
-  private final JavaMailSender javamailSender;
+  @Value("${kakao.redirect-uri}")
+  private String redirectUri;
+
+  @Value("${kakao.authorize-url}")
+  private String authorizeUrl;
+
 
   // 로그인 시
   @PostMapping(value = "/login", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -169,6 +181,72 @@ public class UserController {
       return ResponseEntity.ok(new CustomResponseEntity("데모 관리자 로그인 성공", 200, member, HttpStatus.OK));
     }
 
+    // 1. 카카오 로그인 요청
+    @GetMapping("/kakao/login")
+    public String kakaoLogin(HttpSession session){
+
+      String state = UUID.randomUUID().toString();
+
+      session.setAttribute("kakaoState", state);
+
+      session.setAttribute("kakaoStateTime",System.currentTimeMillis());
+
+      String url = UriComponentsBuilder
+      .fromUriString(authorizeUrl)
+      .queryParam("client_id",clientId)
+      .queryParam("redirect_uri",redirectUri)
+      .queryParam("response_type","code")
+      .queryParam("state",state)
+      .build()
+      .encode()
+      .toUriString();
+
+      return "redirect:" + url;
+    }
+
+    //2. 카카오 로그인 Callback
+    @GetMapping("/kakao/callback")
+    @ResponseBody
+    public ResponseEntity<CustomResponseEntity> kakaoCallback(@RequestParam(required = false) String code, @RequestParam(required = false) String state, @RequestParam(required = false) String error, HttpSession session){
+
+      String savedState = (String) session.getAttribute("kakaoState");
+
+      Long stateTime = (Long) session.getAttribute("kakaoStateTime");
+
+      //state 재사용 방지
+      session.removeAttribute("kakaoState");
+      session.removeAttribute("kakaoStateTime");
+      HttpStatus status = null;
+
+      if(savedState == null
+        || !savedState.equals(state)
+        || stateTime == null
+        || System.currentTimeMillis() - stateTime > 300_000
+      ) {
+        status = HttpStatus.BAD_REQUEST;
+        Object invalidData = savedState != null ? savedState : stateTime;
+        return ResponseEntity.status(status).body(new CustomResponseEntity("유효하지 않은 로그인 요청입니다.",status.value(),invalidData,status));
+      }
+
+      //사용자 로그인 취소 및 오류 처리
+      if(error != null){
+        status = HttpStatus.BAD_REQUEST;
+                return ResponseEntity.status(status).body(new CustomResponseEntity("카카오 로그인이 취소되었거나 실패했습니다.",status.value(),error,status));
+      }
+
+      if(code == null || code.isBlank()){
+        status = HttpStatus.UNAUTHORIZED;
+        return ResponseEntity.status(status).body(new CustomResponseEntity("인가 코드가 없습니다.",status.value(),code,status));
+      }
+
+      //카카오 사용자 정보 조회
+      KakaoUserDTO userDto = kakaoLoginService.getUserInfo(code);
+
+      status = HttpStatus.OK;
+
+
+      return ResponseEntity.status(status).body(new CustomResponseEntity("카카오 사용자 정보 조회 성공",status.value(),userDto,status));
+    }
 
 
 }
