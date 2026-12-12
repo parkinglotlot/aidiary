@@ -13,24 +13,44 @@ body {
   align-items: center;
   height: 100vh;
   background-color: var(--bg-color);
-  font-family: 'Segoe UI', sans-serif;
+  font-family: "Segoe UI", sans-serif;
 }
 
-.login-wrapper { width: 100%; max-width: 400px; padding: 20px; }
+.login-wrapper {
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+}
 
 .login-box {
   background: white;
   padding: 40px;
   border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
 }
 
-.login-header { text-align: center; margin-bottom: 30px; }
-.login-header h2 { color: var(--primary-color); margin-bottom: 10px; }
-.login-header p { color: #777; font-size: 0.9rem; }
+.login-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+.login-header h2 {
+  color: var(--primary-color);
+  margin-bottom: 10px;
+}
+.login-header p {
+  color: #777;
+  font-size: 0.9rem;
+}
 
-.input-group { margin-bottom: 20px; }
-.input-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #444; }
+.input-group {
+  margin-bottom: 20px;
+}
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #444;
+}
 .input-group input {
   width: 100%;
   padding: 12px;
@@ -60,7 +80,9 @@ body {
   transition: background 0.3s;
 }
 
-.login-btn:hover { background-color: var(--accent-color); }
+.login-btn:hover {
+  background-color: var(--accent-color);
+}
 
 .error-msg {
   background-color: #fdeaea;
@@ -99,5 +121,84 @@ body {
   background-color: #e9ecef;
 }
 
-.login-footer { margin-top: 25px; text-align: center; font-size: 0.9rem; color: #777; }
-.login-footer a { color: var(--accent-color); text-decoration: none; }
+/* 간편 로그인 구분선 */
+.social-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0 16px;
+  font-size: 12px;
+  color: #999;
+}
+
+.social-divider::before,
+.social-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: #e5e7eb;
+}
+
+/* 소셜 로그인 버튼 정렬 */
+.social-login-group {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* 공통 원형 버튼 */
+.social-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 42px;
+  height: 42px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+/* 마우스 호버 효과 */
+.social-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.social-btn img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* 카카오 */
+.kakao-btn {
+  background-color: #fee500;
+}
+
+/* 네이버 */
+.naver-btn {
+  background-color: #03c75a;
+}
+
+/* 구글 */
+.google-btn {
+  background-color: #ffffff;
+  border: 1px solid #dadce0;
+}
+
+.login-footer {
+  margin-top: 25px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #777;
+}
+.login-footer a {
+  color: var(--accent-color);
+  text-decoration: none;
+}

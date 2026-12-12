@@ -1,5 +1,23 @@
 //로그인
 function login(loginId, password) {
+  if (loginId == null || loginId.trim() == "") {
+    Swal.fire({
+      title: "로그인 실패",
+      text: "아이디를 입력해주세요.",
+      icon: "error",
+    });
+    return;
+  }
+
+  if (password == null || password.trim() == "") {
+    Swal.fire({
+      title: "로그인 실패",
+      text: "비밀번호를 입력해주세요.",
+      icon: "error",
+    });
+    return;
+  }
+
   axios
     .post("/user/login", {
       loginId: loginId,
