@@ -2,6 +2,7 @@ package com.aidiary.user.controller;
 
 import com.aidiary.user.dto.CustomException;
 import com.aidiary.user.dto.CustomResponseEntity;
+import com.aidiary.user.dto.KakaoTokenDTO;
 import com.aidiary.user.dto.KakaoUserDTO;
 import com.aidiary.user.dto.MemberShipDTO;
 import com.aidiary.user.service.KakaoLoginService;
@@ -31,7 +32,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.util.UriComponentsBuilder;
 
-
 @RequiredArgsConstructor
 @Controller
 @RequestMapping("/user")
@@ -50,203 +50,255 @@ public class UserController {
   @Value("${kakao.authorize-url}")
   private String authorizeUrl;
 
-
   // 로그인 시
   @PostMapping(value = "/login", produces = MediaType.APPLICATION_JSON_VALUE)
   @ResponseBody
-  public ResponseEntity<CustomResponseEntity> loginUser(@RequestBody Map<String,String> loginForm , HttpServletRequest request){
+  public ResponseEntity<CustomResponseEntity> loginUser(@RequestBody Map<String, String> loginForm,
+      HttpServletRequest request) {
 
     String loginId = loginForm.get("loginId");
     String passWord = loginForm.get("password");
-    log.info("loginId:{}",loginId);
-    //로그인 검사
+    log.info("loginId:{}", loginId);
+    // 로그인 검사
     boolean isLogin = false;
 
     try {
-      MemberShipDTO member = userService.userByLoginIdAndPassword(loginId,passWord);
+      MemberShipDTO member = userService.userByLoginIdAndPassword(loginId, passWord);
       isLogin = member != null;
       HttpStatus status = isLogin ? HttpStatus.OK : HttpStatus.UNAUTHORIZED;
 
       String message = isLogin ? "Success" : "Fail";
 
-
-      if(isLogin){
-        userService.loginSession(request,member);
+      if (isLogin) {
+        userService.loginSession(request, member);
       }
-      return ResponseEntity.status(status).body(new CustomResponseEntity(message,status.value(),member,status));
+      return ResponseEntity.status(status).body(new CustomResponseEntity(message, status.value(), member, status));
 
     } catch (Exception e) {
       HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-      CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(),status.value(),null,status);
+      CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(), status.value(),
+          null, status);
       return ResponseEntity.status(status).body(customResponseEntity);
     }
 
-
-
-
   }
 
-  //회원가입 검증 및 성공 시 user insert
+  // 회원가입 검증 및 성공 시 user insert
   @PostMapping(value = "/valMembership", produces = MediaType.APPLICATION_JSON_VALUE)
   @ResponseBody
-  public ResponseEntity<CustomResponseEntity> valMembership(@RequestBody MemberShipDTO member,HttpSession session){
+  public ResponseEntity<CustomResponseEntity> valMembership(@RequestBody MemberShipDTO member, HttpSession session) {
 
-    ResponseEntity<CustomResponseEntity> returnResponse = userService.verifyIdentification(member,session);
+    ResponseEntity<CustomResponseEntity> returnResponse = userService.verifyIdentification(member, session);
 
-    //회원가입 성공 시 member insert
+    // 회원가입 성공 시 member insert
     if (returnResponse.getStatusCode() == HttpStatus.OK) {
       boolean insertUser = false; // 유저 insert
       try {
         insertUser = userService.insertMember(member);
       } catch (Exception e) {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-        CustomResponseEntity customResponseEntity = new CustomResponseEntity(e.getMessage(),status.value(),null,status);
-        throw new CustomException(customResponseEntity,status);
+        CustomResponseEntity customResponseEntity = new CustomResponseEntity(e.getMessage(), status.value(), null,
+            status);
+        throw new CustomException(customResponseEntity, status);
       }
 
-      //유저 insert 실패시 진행할 것
+      // 유저 insert 실패시 진행할 것
       HttpStatus badStatus = HttpStatus.INTERNAL_SERVER_ERROR;
 
-      if(insertUser) return returnResponse;
-      else return ResponseEntity.status(badStatus).body(new CustomResponseEntity(badStatus.getReasonPhrase(),badStatus.value(),null,badStatus));
+      if (insertUser)
+        return returnResponse;
+      else
+        return ResponseEntity.status(badStatus)
+            .body(new CustomResponseEntity(badStatus.getReasonPhrase(), badStatus.value(), null, badStatus));
     }
 
-    //유저 insert 없이 응답만 반환
-    return userService.verifyIdentification(member,session);
+    // 유저 insert 없이 응답만 반환
+    return userService.verifyIdentification(member, session);
 
   }
 
-  //로그아웃
+  // 로그아웃
   @PostMapping(value = "/logOut")
-  public ResponseEntity<CustomResponseEntity> logoutMember(HttpServletRequest request){
+  public ResponseEntity<CustomResponseEntity> logoutMember(HttpServletRequest request) {
     HttpSession session = request.getSession();
 
     try {
-      String loginId = (String)session.getAttribute("loginId");
+      String loginId = (String) session.getAttribute("loginId");
       session.invalidate();
       HttpStatus statusOK = HttpStatus.OK;
-      return new ResponseEntity<>(new CustomResponseEntity(statusOK.getReasonPhrase(),statusOK.hashCode(),loginId,statusOK),statusOK);
+      return new ResponseEntity<>(
+          new CustomResponseEntity(statusOK.getReasonPhrase(), statusOK.hashCode(), loginId, statusOK), statusOK);
     } catch (Exception e) {
       HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-      throw new CustomException(new CustomResponseEntity(status.getReasonPhrase(),status.hashCode(),null,status),status);
+      throw new CustomException(new CustomResponseEntity(status.getReasonPhrase(), status.hashCode(), null, status),
+          status);
     }
 
     // (관리자)사용자 목록 가져오기
 
   }
 
+  // 데모 유저(사용자) 로그인
+  @PostMapping(value = "/demoUserLogin")
+  public ResponseEntity<CustomResponseEntity> demoUserLogin(HttpServletRequest request) {
+    MemberShipDTO member = new MemberShipDTO().builder()
+        .loginId("demoUser111")
+        .role("USER")
+        .fullName("데모 유저")
+        .defaultUrl("/diary/goHome")
+        .build();
 
-      // 데모 유저(사용자) 로그인
-    @PostMapping (value =  "/demoUserLogin")
-    public ResponseEntity<CustomResponseEntity> demoUserLogin(HttpServletRequest request){
-      MemberShipDTO member = new MemberShipDTO().builder()
-          .loginId("demoUser111")
-          .role("USER")
-          .fullName("데모 유저")
-          .defaultUrl("/diary/goHome")
-          .build();
-
-         
-          try{
-            userService.loginSession(request,member);
-          }catch(Exception e){
-             HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-             CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(),status.value(),null,status);
-            return ResponseEntity.status(status).body(customResponseEntity);
-          }
-      
-      return ResponseEntity.ok(new CustomResponseEntity("데모 유저 로그인 성공", 200, member, HttpStatus.OK));
+    try {
+      userService.loginSession(request, member);
+    } catch (Exception e) {
+      HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+      CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(), status.value(),
+          null, status);
+      return ResponseEntity.status(status).body(customResponseEntity);
     }
 
-        // 데모 관리자 로그인
-    @PostMapping (value =  "/demoAdminLogin")
-    public ResponseEntity<CustomResponseEntity> demoAdminLogin(HttpServletRequest request){
-      MemberShipDTO member = new MemberShipDTO().builder()
-          .loginId("demoAdmin111")
-          .role("ADMIN")
-          .defaultUrl("/userAuth/userAuthAdmin")
-          .fullName("데모 관리자")
-          .build();
+    return ResponseEntity.ok(new CustomResponseEntity("데모 유저 로그인 성공", 200, member, HttpStatus.OK));
+  }
 
-       
+  // 데모 관리자 로그인
+  @PostMapping(value = "/demoAdminLogin")
+  public ResponseEntity<CustomResponseEntity> demoAdminLogin(HttpServletRequest request) {
+    MemberShipDTO member = new MemberShipDTO().builder()
+        .loginId("demoAdmin111")
+        .role("ADMIN")
+        .defaultUrl("/userAuth/userAuthAdmin")
+        .fullName("데모 관리자")
+        .build();
 
-          try{
-            userService.loginSession(request,member); 
-          }catch(Exception e){
-             HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-             CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(),status.value(),null,status);
-            return ResponseEntity.status(status).body(customResponseEntity);
-          }
-      
-      return ResponseEntity.ok(new CustomResponseEntity("데모 관리자 로그인 성공", 200, member, HttpStatus.OK));
+    try {
+      userService.loginSession(request, member);
+    } catch (Exception e) {
+      HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+      CustomResponseEntity customResponseEntity = new CustomResponseEntity(status.getReasonPhrase(), status.value(),
+          null, status);
+      return ResponseEntity.status(status).body(customResponseEntity);
     }
 
-    // 1. 카카오 로그인 요청
-    @GetMapping("/kakao/login")
-    public String kakaoLogin(HttpSession session){
+    return ResponseEntity.ok(new CustomResponseEntity("데모 관리자 로그인 성공", 200, member, HttpStatus.OK));
+  }
 
-      String state = UUID.randomUUID().toString();
+  // 1. 카카오 로그인 요청
+  @GetMapping("/kakao/login")
+  public String kakaoLogin(HttpSession session) {
 
-      session.setAttribute("kakaoState", state);
+    String state = UUID.randomUUID().toString();
 
-      session.setAttribute("kakaoStateTime",System.currentTimeMillis());
+    session.setAttribute("kakaoState", state);
 
-      String url = UriComponentsBuilder
-      .fromUriString(authorizeUrl)
-      .queryParam("client_id",clientId)
-      .queryParam("redirect_uri",redirectUri)
-      .queryParam("response_type","code")
-      .queryParam("state",state)
-      .build()
-      .encode()
-      .toUriString();
+    session.setAttribute("kakaoStateTime", System.currentTimeMillis());
 
-      return "redirect:" + url;
-    }
+    String url = UriComponentsBuilder
+        .fromUriString(authorizeUrl)
+        .queryParam("client_id", clientId)
+        .queryParam("redirect_uri", redirectUri)
+        .queryParam("response_type", "code")
+        .queryParam("state", state)
+        .build()
+        .encode()
+        .toUriString();
 
-    //2. 카카오 로그인 Callback
-    @GetMapping("/kakao/callback")
-    @ResponseBody
-    public ResponseEntity<CustomResponseEntity> kakaoCallback(@RequestParam(required = false) String code, @RequestParam(required = false) String state, @RequestParam(required = false) String error, HttpSession session){
+    return "redirect:" + url;
+  }
 
-      String savedState = (String) session.getAttribute("kakaoState");
+  // 2. 카카오 로그인 Callback
+  @GetMapping("/kakao/callback")
+  @ResponseBody
+  public ResponseEntity<CustomResponseEntity> kakaoCallback(@RequestParam(required = false) String code,
+      @RequestParam(required = false) String state, @RequestParam(required = false) String error, HttpSession session) {
 
-      Long stateTime = (Long) session.getAttribute("kakaoStateTime");
+    String savedState = (String) session.getAttribute("kakaoState");
 
-      //state 재사용 방지
-      session.removeAttribute("kakaoState");
-      session.removeAttribute("kakaoStateTime");
-      HttpStatus status = null;
+    Long stateTime = (Long) session.getAttribute("kakaoStateTime");
 
-      if(savedState == null
+    // state 재사용 방지
+    session.removeAttribute("kakaoState");
+    session.removeAttribute("kakaoStateTime");
+    HttpStatus status = null;
+
+    if (savedState == null
         || !savedState.equals(state)
         || stateTime == null
-        || System.currentTimeMillis() - stateTime > 300_000
-      ) {
-        status = HttpStatus.BAD_REQUEST;
-        Object invalidData = savedState != null ? savedState : stateTime;
-        return ResponseEntity.status(status).body(new CustomResponseEntity("유효하지 않은 로그인 요청입니다.",status.value(),invalidData,status));
-      }
-
-      //사용자 로그인 취소 및 오류 처리
-      if(error != null){
-        status = HttpStatus.BAD_REQUEST;
-                return ResponseEntity.status(status).body(new CustomResponseEntity("카카오 로그인이 취소되었거나 실패했습니다.",status.value(),error,status));
-      }
-
-      if(code == null || code.isBlank()){
-        status = HttpStatus.UNAUTHORIZED;
-        return ResponseEntity.status(status).body(new CustomResponseEntity("인가 코드가 없습니다.",status.value(),code,status));
-      }
-
-      //카카오 사용자 정보 조회
-      KakaoUserDTO userDto = kakaoLoginService.getUserInfo(code);
-
-      status = HttpStatus.OK;
-
-
-      return ResponseEntity.status(status).body(new CustomResponseEntity("카카오 사용자 정보 조회 성공",status.value(),userDto,status));
+        || System.currentTimeMillis() - stateTime > 300_000) {
+      status = HttpStatus.BAD_REQUEST;
+      Object invalidData = savedState != null ? savedState : stateTime;
+      return ResponseEntity.status(status)
+          .body(new CustomResponseEntity("유효하지 않은 로그인 요청입니다.", status.value(), invalidData, status));
     }
 
+    // 사용자 로그인 취소 및 오류 처리
+    if (error != null) {
+      status = HttpStatus.BAD_REQUEST;
+      return ResponseEntity.status(status)
+          .body(new CustomResponseEntity("카카오 로그인이 취소되었거나 실패했습니다.", status.value(), error, status));
+    }
+
+    if (code == null || code.isBlank()) {
+      status = HttpStatus.UNAUTHORIZED;
+      return ResponseEntity.status(status).body(new CustomResponseEntity("인가 코드가 없습니다.", status.value(), code, status));
+    }
+
+    // 1. 인가 코드로 Access Token 발급
+    KakaoTokenDTO kakaoTokenDTO = kakaoLoginService.getAccessToken(code);
+
+    // 카카오 사용자 정보 조회
+    KakaoUserDTO userDto = kakaoLoginService.getUserInfo(kakaoTokenDTO.getAccessToken());
+
+    status = HttpStatus.OK;
+
+    return ResponseEntity.status(status)
+        .body(new CustomResponseEntity("카카오 사용자 정보 조회 성공", status.value(), userDto, status));
+  }
+
+  // //2. 카카오 로그인 Callback
+  // @GetMapping("/kakao/callback")
+  // public String kakaoCallback(@RequestParam(required = false) String code,
+  // @RequestParam(required = false) String state, @RequestParam(required = false)
+  // String error, HttpSession session){
+
+  // String savedState = (String) session.getAttribute("kakaoState");
+
+  // Long stateTime = (Long) session.getAttribute("kakaoStateTime");
+
+  // //state 재사용 방지
+  // session.removeAttribute("kakaoState");
+  // session.removeAttribute("kakaoStateTime");
+  // HttpStatus status = null;
+
+  // if(savedState == null
+  // || !savedState.equals(state)
+  // || stateTime == null
+  // || System.currentTimeMillis() - stateTime > 300_000
+  // ) {
+
+  // return "redirect:" + "/" + "?error=invalidState";
+  // }
+
+  // //사용자 로그인 취소 및 오류 처리
+  // if(error != null){
+  // return "redirect:" + "/" + "?error=kakaoError";
+  // }
+
+  // if(code == null || code.isBlank()){
+  // status = HttpStatus.UNAUTHORIZED;
+  // return "redirect:" + "/" + "?error=invalidCode";
+  // }
+
+  // // 1. 인가 코드로 Access Token 발급
+  // KakaoTokenDTO kakaoTokenDTO = kakaoLoginService.getAccessToken(code);
+
+  // //카카오 사용자 정보 조회
+  // KakaoUserDTO userDto =
+  // kakaoLoginService.getUserInfo(kakaoTokenDTO.getAccessToken());
+
+  // status = HttpStatus.OK;
+
+  // return ResponseEntity.status(status).body(new CustomResponseEntity("카카오 사용자
+  // 정보 조회 성공",status.value(),userDto,status));
+  // }
 
 }

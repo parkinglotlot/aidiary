@@ -12,6 +12,7 @@ import com.aidiary.diary.dto.Pagination;
 
 
 import com.aidiary.user.dto.MemberShipDTO;
+import com.aidiary.user.jpa.SocialAccount;
 
 @Mapper 
 public interface UserMapper {
@@ -73,6 +74,11 @@ public interface UserMapper {
     @Select("select count(*) from user u where exists (select 1 from user u1  where u1.id = u.id and u1.email = #{email} and u1.state = 'ACTIVE') ")
     int checkEmailDuplicate(@Param ("email") String email);
 
-   
+    // 이메일로 로그인 유저 조회
+    @Select("select id, role, state, birthday, full_name as fullName, phone, login_id as loginId, email from user u where exists (select 1 from user u1  where u1.id = u.id and u1.email = #{email} and u1.state = 'ACTIVE') limit 1")
+    MemberShipDTO selectUserByEmail(@Param("email") String email);
+
     
+    @Select("select id, provider, provider_id, user_id from social_account where provider = #{provider} and user_id = #{id}")
+    SocialAccount selectSocialAccount(@Param("provider") String provider, @Param("id") long id);
 }
