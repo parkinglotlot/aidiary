@@ -146,16 +146,18 @@ public class KakaoLoginService {
                 loginId = "kakao" + "_" + UUID.randomUUID().toString().substring(0, 8);
             }
 
-            memberShipDTO.builder()
+            memberShipDTO = MemberShipDTO.builder()
                     .loginId(loginId)
                     .email(email)
+                    .role(Role.USER.toString())
+                    .defaultUrl("/diary/goHome")
                     .build();
 
             // 저장할 유저
             User saveUser = new User();
 
             // 유저 저장
-            boolean insertUser = insertUser(remainMember, saveUser);
+            boolean insertUser = insertUser(memberShipDTO, saveUser);
             if (!insertUser)
                 throw new RuntimeException("유저 등록 실패했습니다.");
 

@@ -205,11 +205,69 @@ public class UserController {
     return "redirect:" + url;
   }
 
+  // // 2. 카카오 로그인 Callback
+  // @GetMapping("/kakao/callback")
+  // @ResponseBody
+  // public ResponseEntity<CustomResponseEntity>
+  // kakaoCallback(@RequestParam(required = false) String code,
+  // @RequestParam(required = false) String state, @RequestParam(required = false)
+  // String error, HttpSession session) {
+
+  // String savedState = (String) session.getAttribute("kakaoState");
+
+  // Long stateTime = (Long) session.getAttribute("kakaoStateTime");
+
+  // // state 재사용 방지
+  // session.removeAttribute("kakaoState");
+  // session.removeAttribute("kakaoStateTime");
+  // HttpStatus status = null;
+
+  // if (savedState == null
+  // || !savedState.equals(state)
+  // || stateTime == null
+  // || System.currentTimeMillis() - stateTime > 300_000) {
+  // status = HttpStatus.BAD_REQUEST;
+  // Object invalidData = savedState != null ? savedState : stateTime;
+  // return ResponseEntity.status(status)
+  // .body(new CustomResponseEntity("유효하지 않은 로그인 요청입니다.", status.value(),
+  // invalidData, status));
+  // }
+
+  // // 사용자 로그인 취소 및 오류 처리
+  // if (error != null) {
+  // status = HttpStatus.BAD_REQUEST;
+  // return ResponseEntity.status(status)
+  // .body(new CustomResponseEntity("카카오 로그인이 취소되었거나 실패했습니다.", status.value(),
+  // error, status));
+  // }
+
+  // if (code == null || code.isBlank()) {
+  // status = HttpStatus.UNAUTHORIZED;
+  // return ResponseEntity.status(status).body(new CustomResponseEntity("인가 코드가
+  // 없습니다.", status.value(), code, status));
+  // }
+
+  // // 1. 인가 코드로 Access Token 발급
+  // KakaoTokenDTO kakaoTokenDTO = kakaoLoginService.getAccessToken(code);
+
+  // // 카카오 사용자 정보 조회
+  // KakaoUserDTO userDto =
+  // kakaoLoginService.getUserInfo(kakaoTokenDTO.getAccessToken());
+
+  // status = HttpStatus.OK;
+
+  // return ResponseEntity.status(status)
+  // .body(new CustomResponseEntity("카카오 사용자 정보 조회 성공", status.value(), userDto,
+  // status));
+  // }
+
   // 2. 카카오 로그인 Callback
   @GetMapping("/kakao/callback")
-  @ResponseBody
-  public ResponseEntity<CustomResponseEntity> kakaoCallback(@RequestParam(required = false) String code,
-      @RequestParam(required = false) String state, @RequestParam(required = false) String error, HttpSession session) {
+  public String kakaoCallback(@RequestParam(required = false) String code,
+      @RequestParam(required = false) String state, @RequestParam(required = false) String error,
+      HttpServletRequest request) {
+
+    HttpSession session = request.getSession();
 
     String savedState = (String) session.getAttribute("kakaoState");
 
@@ -218,28 +276,22 @@ public class UserController {
     // state 재사용 방지
     session.removeAttribute("kakaoState");
     session.removeAttribute("kakaoStateTime");
-    HttpStatus status = null;
 
     if (savedState == null
         || !savedState.equals(state)
         || stateTime == null
         || System.currentTimeMillis() - stateTime > 300_000) {
-      status = HttpStatus.BAD_REQUEST;
-      Object invalidData = savedState != null ? savedState : stateTime;
-      return ResponseEntity.status(status)
-          .body(new CustomResponseEntity("유효하지 않은 로그인 요청입니다.", status.value(), invalidData, status));
+
+      return "redirect:" + "/" + "?error=invalidState";
     }
 
     // 사용자 로그인 취소 및 오류 처리
     if (error != null) {
-      status = HttpStatus.BAD_REQUEST;
-      return ResponseEntity.status(status)
-          .body(new CustomResponseEntity("카카오 로그인이 취소되었거나 실패했습니다.", status.value(), error, status));
+      return "redirect:" + "/" + "?error=kakaoError";
     }
 
     if (code == null || code.isBlank()) {
-      status = HttpStatus.UNAUTHORIZED;
-      return ResponseEntity.status(status).body(new CustomResponseEntity("인가 코드가 없습니다.", status.value(), code, status));
+      return "redirect:" + "/" + "?error=invalidCode";
     }
 
     // 1. 인가 코드로 Access Token 발급
@@ -248,57 +300,10 @@ public class UserController {
     // 카카오 사용자 정보 조회
     KakaoUserDTO userDto = kakaoLoginService.getUserInfo(kakaoTokenDTO.getAccessToken());
 
-    status = HttpStatus.OK;
+    // 유저 반환 성공 시, 로그인 또는 유저 insert
+    kakaoLoginService.insertOrLogin(userDto, request);
 
-    return ResponseEntity.status(status)
-        .body(new CustomResponseEntity("카카오 사용자 정보 조회 성공", status.value(), userDto, status));
+    return "blank";
   }
-
-  // //2. 카카오 로그인 Callback
-  // @GetMapping("/kakao/callback")
-  // public String kakaoCallback(@RequestParam(required = false) String code,
-  // @RequestParam(required = false) String state, @RequestParam(required = false)
-  // String error, HttpSession session){
-
-  // String savedState = (String) session.getAttribute("kakaoState");
-
-  // Long stateTime = (Long) session.getAttribute("kakaoStateTime");
-
-  // //state 재사용 방지
-  // session.removeAttribute("kakaoState");
-  // session.removeAttribute("kakaoStateTime");
-  // HttpStatus status = null;
-
-  // if(savedState == null
-  // || !savedState.equals(state)
-  // || stateTime == null
-  // || System.currentTimeMillis() - stateTime > 300_000
-  // ) {
-
-  // return "redirect:" + "/" + "?error=invalidState";
-  // }
-
-  // //사용자 로그인 취소 및 오류 처리
-  // if(error != null){
-  // return "redirect:" + "/" + "?error=kakaoError";
-  // }
-
-  // if(code == null || code.isBlank()){
-  // status = HttpStatus.UNAUTHORIZED;
-  // return "redirect:" + "/" + "?error=invalidCode";
-  // }
-
-  // // 1. 인가 코드로 Access Token 발급
-  // KakaoTokenDTO kakaoTokenDTO = kakaoLoginService.getAccessToken(code);
-
-  // //카카오 사용자 정보 조회
-  // KakaoUserDTO userDto =
-  // kakaoLoginService.getUserInfo(kakaoTokenDTO.getAccessToken());
-
-  // status = HttpStatus.OK;
-
-  // return ResponseEntity.status(status).body(new CustomResponseEntity("카카오 사용자
-  // 정보 조회 성공",status.value(),userDto,status));
-  // }
 
 }

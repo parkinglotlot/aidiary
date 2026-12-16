@@ -23,35 +23,32 @@ public class AllExceptionHandlers {
 
   // 유저 인증
   @org.springframework.web.bind.annotation.ExceptionHandler(AuthenticationException.class)
-  public ResponseEntity<CustomResponseEntity> exceptionResponse(Exception e){
+  public ResponseEntity<CustomResponseEntity> exceptionResponse(Exception e) {
     HttpStatus httpStatus = HttpStatus.UNAUTHORIZED;
-    log.error("AuthenticationException 발생: ", e);  // 스택트레이스 전체 출력
+    log.error("AuthenticationException 발생: ", e); // 스택트레이스 전체 출력
 
-    CustomException customException = new CustomException(new CustomResponseEntity(),httpStatus);
+    CustomException customException = new CustomException(new CustomResponseEntity(), httpStatus);
 
     return customException.getResponseEntity();
   }
 
-  //유저 인증은 했으나 관리자 권한 x
-    @org.springframework.web.bind.annotation.ExceptionHandler(AccessDeniedException.class)
-  public ResponseEntity<CustomResponseEntity> exceptionForbidden(Exception e){
+  // 유저 인증은 했으나 관리자 권한 x
+  @org.springframework.web.bind.annotation.ExceptionHandler(AccessDeniedException.class)
+  public ResponseEntity<CustomResponseEntity> exceptionForbidden(Exception e) {
     HttpStatus httpStatus = HttpStatus.FORBIDDEN;
-    log.error("AccessDeniedException 발생: ", e);  // 스택트레이스 전체 출력
+    log.error("AccessDeniedException 발생: ", e); // 스택트레이스 전체 출력
 
-    CustomException customException = new CustomException(new CustomResponseEntity(),httpStatus);
+    CustomException customException = new CustomException(new CustomResponseEntity(), httpStatus);
 
     return customException.getResponseEntity();
   }
 
-
-  //런타임
+  // 런타임
   @ExceptionHandler(RuntimeException.class)
-  public ResponseEntity<CustomResponseEntity> exceptionRuntime(Exception e){
-    HttpStatus httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-    log.error("RuntimeException 발생: ", e);  // 스택트레이스 전체 출력
+  public ResponseEntity<CustomResponseEntity> exceptionRuntime(Exception e) {
+    log.error("RuntimeException 발생: ", e); // 스택트레이스 전체 출력
     HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-    CustomResponseEntity customresponseEntity = new CustomResponseEntity(e.getMessage(),status.value(),null,status);
-    // CustomException customException = new CustomException(new CustomResponseEntity(),httpStatus);
+    CustomResponseEntity customresponseEntity = new CustomResponseEntity(e.getMessage(), status.value(), null, status);
     return ResponseEntity.status(status).body(customresponseEntity);
   }
 
