@@ -111,6 +111,7 @@ public class KakaoLoginService {
     public void insertOrLogin(KakaoUserDTO kakaoUserDTO, HttpServletRequest request) {
         // 로그인 유저 여부 확인 (이메일 중복 여부로)
         MemberShipDTO memberShipDTO = userMapper.selectUserByEmail(kakaoUserDTO.getKakaoAccount().getEmail());
+
         String provider = LoginProvider.KAKAO.toString();
         long id = 0;
         SocialAccount socialAccount = null;
@@ -120,6 +121,9 @@ public class KakaoLoginService {
 
             // 해당 멤버에 맞는 유저 반환
             user = userRepository.getUserByLoginId(memberShipDTO.getLoginId());
+
+            // 기본 url 설정
+            memberShipDTO.setDefaultUrl("/diary/goHome");
 
             id = memberShipDTO.getId();
             socialAccount = userMapper.selectSocialAccount(provider, id);
