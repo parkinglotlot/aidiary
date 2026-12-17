@@ -109,12 +109,27 @@ public class KakaoLoginService {
     // 카카오 사용자 insert 여부 확인 + 로그인 / 회원가입 여부 정하기
     @Transactional(rollbackOn = Exception.class)
     public void insertOrLogin(KakaoUserDTO kakaoUserDTO, HttpServletRequest request) {
-        // 로그인 유저 여부 확인 (이메일 중복 여부로)
-        MemberShipDTO memberShipDTO = userMapper.selectUserByEmail(kakaoUserDTO.getKakaoAccount().getEmail());
-
         String provider = LoginProvider.KAKAO.toString();
-        long id = 0;
-        SocialAccount socialAccount = null;
+        String providerId = kakaoUserDTO.getId().toString();
+        SocialAccount remainSocialAccount = userMapper.selectSocialAccountByProviderId(provider, providerId);
+
+        // 로그인 유저 여부 확인 (이메일 중복 여부로) or 기존 소셜계정 여부로
+        MemberShipDTO memberShipDTO = userMapper.selectUserByEmail(kakaoUserDTO.getKakaoAccount().getEmail());
+        if (memberShipDTO == null) {
+            User remainUser = remainSocialAccount != null ? remainSocialAccount.getUser() : null;
+            memberShipDTO = remainUser == null || remainUser.getState() != Status.ACTIVE ? null
+                    : MemberShipDTO.builder()
+                            .id((int) remainUser.getId())
+                            .loginId(remainUser.getLoginId())
+                            .role(remainUser.getRole().toString())
+                            .email(remainUser.getEmail())
+                            .state(remainUser.getState().toString())
+                            .birthday(remainUser.getBirthday())
+                            .fullName(remainUser.getFullName())
+                            .phone(remainUser.getPhone())
+                            .build();
+        }
+
         User user = null;
 
         if (memberShipDTO != null) {
@@ -125,10 +140,7 @@ public class KakaoLoginService {
             // 기본 url 설정
             memberShipDTO.setDefaultUrl("/diary/goHome");
 
-            id = memberShipDTO.getId();
-            socialAccount = userMapper.selectSocialAccount(provider, id);
-
-            if (socialAccount != null) {
+            if (remainSocialAccount != null) {
                 // 로그인만 완료
                 loginSession(request, memberShipDTO);
             } else {
