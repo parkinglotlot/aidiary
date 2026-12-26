@@ -151,7 +151,7 @@ public class NaverLoginService {
             // 로그인 유저 아이디 중복 확인
             MemberShipDTO remainMember = userMapper.selectUserByLoginId(loginId);
             if (remainMember != null) {
-                loginId = "kakao" + "_" + UUID.randomUUID().toString().substring(0, 8);
+                loginId = "naver" + "_" + UUID.randomUUID().toString().substring(0, 8);
             }
 
             memberShipDTO = MemberShipDTO.builder()
@@ -184,7 +184,7 @@ public class NaverLoginService {
     private boolean insertSocialAccount(NaverUserDTO.Profile naverUserDTOProfile, User user) {
         SocialAccount socialAccount;
         socialAccount = new SocialAccount();
-        socialAccount.setProvider(LoginProvider.KAKAO);
+        socialAccount.setProvider(LoginProvider.NAVER);
         socialAccount.setProviderId(naverUserDTOProfile.getId().toString());
         socialAccount.setUser(user); // 연관관계 맺기
         socialAccountRepository.save(socialAccount); // 소셜 계정
