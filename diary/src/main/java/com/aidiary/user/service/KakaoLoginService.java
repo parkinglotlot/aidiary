@@ -41,8 +41,6 @@ public class KakaoLoginService {
 
     private final SocialAccountRepository socialAccountRepository;
 
-    private final Util util;
-
     @Value("${kakao.client-id}")
     private String clientId;
 

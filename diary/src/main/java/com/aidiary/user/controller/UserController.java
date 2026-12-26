@@ -5,7 +5,9 @@ import com.aidiary.user.dto.CustomResponseEntity;
 import com.aidiary.user.dto.KakaoTokenDTO;
 import com.aidiary.user.dto.KakaoUserDTO;
 import com.aidiary.user.dto.MemberShipDTO;
+import com.aidiary.user.dto.NaverUserDTO;
 import com.aidiary.user.service.KakaoLoginService;
+import com.aidiary.user.service.NaverLoginService;
 import com.aidiary.user.service.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,6 +42,7 @@ public class UserController {
   private final UserService userService;
   private final Logger log = LoggerFactory.getLogger(UserController.class);
   private final KakaoLoginService kakaoLoginService;
+  private final NaverLoginService naverLoginService;
 
   @Value("${kakao.client-id}")
   private String clientId;
@@ -49,6 +52,15 @@ public class UserController {
 
   @Value("${kakao.authorize-url}")
   private String authorizeUrl;
+
+  @Value("${naver.client-id}")
+  private String naverClientId;
+
+  @Value("${naver.redirect-uri}")
+  private String naverRedirectUrl;
+
+  @Value("${naver.authorize-url}")
+  private String naverAuthorizeUrl;
 
   // 로그인 시
   @PostMapping(value = "/login", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -205,62 +217,6 @@ public class UserController {
     return "redirect:" + url;
   }
 
-  // // 2. 카카오 로그인 Callback
-  // @GetMapping("/kakao/callback")
-  // @ResponseBody
-  // public ResponseEntity<CustomResponseEntity>
-  // kakaoCallback(@RequestParam(required = false) String code,
-  // @RequestParam(required = false) String state, @RequestParam(required = false)
-  // String error, HttpSession session) {
-
-  // String savedState = (String) session.getAttribute("kakaoState");
-
-  // Long stateTime = (Long) session.getAttribute("kakaoStateTime");
-
-  // // state 재사용 방지
-  // session.removeAttribute("kakaoState");
-  // session.removeAttribute("kakaoStateTime");
-  // HttpStatus status = null;
-
-  // if (savedState == null
-  // || !savedState.equals(state)
-  // || stateTime == null
-  // || System.currentTimeMillis() - stateTime > 300_000) {
-  // status = HttpStatus.BAD_REQUEST;
-  // Object invalidData = savedState != null ? savedState : stateTime;
-  // return ResponseEntity.status(status)
-  // .body(new CustomResponseEntity("유효하지 않은 로그인 요청입니다.", status.value(),
-  // invalidData, status));
-  // }
-
-  // // 사용자 로그인 취소 및 오류 처리
-  // if (error != null) {
-  // status = HttpStatus.BAD_REQUEST;
-  // return ResponseEntity.status(status)
-  // .body(new CustomResponseEntity("카카오 로그인이 취소되었거나 실패했습니다.", status.value(),
-  // error, status));
-  // }
-
-  // if (code == null || code.isBlank()) {
-  // status = HttpStatus.UNAUTHORIZED;
-  // return ResponseEntity.status(status).body(new CustomResponseEntity("인가 코드가
-  // 없습니다.", status.value(), code, status));
-  // }
-
-  // // 1. 인가 코드로 Access Token 발급
-  // KakaoTokenDTO kakaoTokenDTO = kakaoLoginService.getAccessToken(code);
-
-  // // 카카오 사용자 정보 조회
-  // KakaoUserDTO userDto =
-  // kakaoLoginService.getUserInfo(kakaoTokenDTO.getAccessToken());
-
-  // status = HttpStatus.OK;
-
-  // return ResponseEntity.status(status)
-  // .body(new CustomResponseEntity("카카오 사용자 정보 조회 성공", status.value(), userDto,
-  // status));
-  // }
-
   // 2. 카카오 로그인 Callback
   @GetMapping("/kakao/callback")
   public String kakaoCallback(@RequestParam(required = false) String code,
@@ -302,6 +258,63 @@ public class UserController {
 
     // 유저 반환 성공 시, 로그인 또는 유저 insert
     kakaoLoginService.insertOrLogin(userDto, request);
+
+    return "blank";
+  }
+
+  @GetMapping("/naver/login")
+  public String naverLogin(HttpSession session) {
+
+    String state = UUID.randomUUID().toString(); // 난수생성
+
+    session.setAttribute("naverState", state);
+    session.setAttribute("naverStateTime", System.currentTimeMillis());
+
+    String url = UriComponentsBuilder
+        .fromUriString(naverAuthorizeUrl)
+        .queryParam("response_type", "code")
+        .queryParam("client_id", naverClientId)
+        .queryParam("redirect_uri", naverRedirectUrl)
+        .queryParam("state", state)
+        .build()
+        .encode()
+        .toUriString();
+
+    return "redirect:" + url;
+  }
+
+  @GetMapping("/naver/callback")
+  public String naverCallback(@RequestParam(required = false) String code,
+      @RequestParam(required = false) String state,
+      @RequestParam(required = false) String error,
+      HttpSession session) {
+
+    String savedState = (String) session.getAttribute("naverState");
+
+    Long savedTime = (Long) session.getAttribute("naverStateTime");
+
+    session.removeAttribute("naverState");
+    session.removeAttribute("naverStateTime");
+
+    if (savedState == null || !savedState.equals(state) || savedTime == null
+        || System.currentTimeMillis() - savedTime > 300000) {
+      return "redirect:/?error=invalidState";
+    }
+
+    if (error != null || code == null || code.isBlank()) {
+      return "redirect:/?error=naver_login_failed";
+    }
+
+    // 1. Access Token 발급
+    String accessToken = naverLoginService.getAccessToken(code, savedState);
+
+    // 2. 네이버 사용자 정보 조회
+
+    NaverUserDTO.Profile profile = naverLoginService.getUserInfo(accessToken);
+
+    // 3. 기존 회원 조회 및 신규 회원 등록
+    // 4. 로그인 세션 생성
+    naverLoginService.insertOrLogin(profile, session);
 
     return "blank";
   }

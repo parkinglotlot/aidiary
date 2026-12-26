@@ -8,36 +8,20 @@ import com.aidiary.common.Interceptor.LoginInterceptor;
 
 import lombok.RequiredArgsConstructor;
 
-@Configuration 
-@RequiredArgsConstructor 
-public class WebMvcConfig implements WebMvcConfigurer{
+@Configuration
+@RequiredArgsConstructor
+public class WebMvcConfig implements WebMvcConfigurer {
     private final LoginInterceptor loginInterceptor;
 
-    public void addInterceptors(InterceptorRegistry registry){
+    public void addInterceptors(InterceptorRegistry registry) {
 
         registry.addInterceptor(loginInterceptor)
-        .addPathPatterns("/**")
-        .excludePathPatterns(
-            "/"
-            ,"/user/login"
-            , "/user/logout"
-            , "/user/valMembership"
-            , "/signup/goSignUp"
-             ,"/css/**"
-             ,"/javascript/**"
-             ,"/images/**"
-             , "/error"
-             , "/sendMail"
-             , "/verifyEmail"
-             , "/user/demoUserLogin"
-             , "/user/demoAdminLogin"
-             , "/favicon.ico"
-             , "/js/**"
-             , "/user/kakao/**"
-             , "/user/kakao/callback"
-             , "/user/naver/**"
-             , "/user/google/**"
-        );
+                .addPathPatterns("/**")
+                .excludePathPatterns(
+                        "/", "/user/login", "/user/logout", "/user/valMembership", "/signup/goSignUp", "/css/**",
+                        "/javascript/**", "/images/**", "/error", "/sendMail", "/verifyEmail", "/user/demoUserLogin",
+                        "/user/demoAdminLogin", "/favicon.ico", "/js/**", "/user/kakao/**", "/user/kakao/callback",
+                        "/user/naver/**", "/user/naver/callback", "/user/google/**");
 
     }
 }
