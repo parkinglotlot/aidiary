@@ -68,10 +68,19 @@ kakao.token-url=
 kakao.user-info-url=
 
 # Naver OAuth
-naver.client-id=${NAVER_CLIENT_ID}
-naver.client-secret=${NAVER_CLIENT_SECRET}
-naver.redirect-uri=${NAVER_REDIRECT_URI}
+naver.client-id=
+naver.client-secret=
+naver.redirect-uri=
 
 naver.authorize-url=https://nid.naver.com/oauth2.0/authorize
 naver.token-url=https://nid.naver.com/oauth2.0/token
 naver.user-info-url=https://openapi.naver.com/v1/nid/me
+
+# Google OAuth
+google.client-id=
+google.client-secret=
+google.redirect-uri=
+
+google.auth-url=https://accounts.google.com/o/oauth2/v2/auth
+google.token-url=https://oauth2.googleapis.com/token
+google.user-info-url=https://openidconnect.googleapis.com/v1/userinfo
